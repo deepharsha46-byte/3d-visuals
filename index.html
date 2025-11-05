@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>3D Cube – HTML & CSS Only</title>
+  <style>
+    /* Page styling */
+    :root {
+      --cube-size: min(40vmin, 320px);
+      --speed: 8s;            /* change to 3s (faster) or 15s (slower) */
+      --bg1: #0f1020;
+      --bg2: #171a3a;
+      --edge: 3px;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      display: grid;
+      place-items: center;
+      background: radial-gradient(100% 100% at 50% 0%, var(--bg2), var(--bg1));
+      color: #e9e9f1;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    .wrapper {
+      display: grid;
+      gap: 1rem;
+      place-items: center;
+    }
+
+    .title {
+      letter-spacing: .06em;
+      font-weight: 700;
+      font-size: clamp(1rem, 1rem + 1vw, 1.2rem);
+      opacity: .8;
+    }
+
+    /* 3D Scene setup */
+    .scene {
+      width: calc(var(--cube-size) * 1.25);
+      height: calc(var(--cube-size) * 1.25);
+      perspective: 900px;           /* distance from the viewer */
+      perspective-origin: 50% 45%;
+      position: relative;
+      isolation: isolate;
+    }
+
+    /* Subtle glowing floor to enhance depth */
+    .floor {
+      position: absolute;
+      inset: auto 0 6%;
+      height: 18%;
+      filter: blur(16px);
+      background: radial-gradient(50% 100% at 50% 0%, #6cc2ff33 0 30%, transparent 70%);
+      transform: translateZ(0);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* The cube */
+    .cube {
+      position: absolute;
+      inset: 0;
+      margin: auto;
+      width: var(--cube-size);
+      height: var(--cube-size);
+      transform-style: preserve-3d;
+      animation: spin var(--speed) linear infinite;
+      z-index: 1;
+    }
+
+    /* Pause on hover/focus for fun + accessibility */
+    .scene:focus-within .cube,
+    .scene:hover .cube { animation-play-state: paused; }
+
+    /* Each face */
+    .face {
+      position: absolute;
+      inset: 0;
+      margin: auto;
+      width: 100%;
+      height: 100%;
+      display: grid;
+      place-items: center;
+      font-size: clamp(1rem, .8rem + 2vmin, 1.4rem);
+      font-weight: 600;
+      color: #dfe7ff;
+      border: var(--edge) solid #ffffff14; /* faint edge */
+      background: linear-gradient(145deg, #4aa3ff33, #5e61ff22);
+      backdrop-filter: blur(2px);
+      -webkit-backdrop-filter: blur(2px);
+      box-shadow:
+        inset 0 0 30px #93c7ff10,
+        0 10px 30px #00000066;
+    }
+
+    /* Decorative grid on faces to suggest detail */
+    .face::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(transparent 95%, #ffffff14 95%),
+        linear-gradient(90deg, transparent 95%, #ffffff14 95%);
+      background-size: 20px 20px;
+      pointer-events: none;
+      mask: linear-gradient(#000, transparent 75%);
+    }
+
+    /* Position each face in 3D space */
+    .face--front  { transform: translateZ(calc(var(--cube-size) / 2)); }
+    .face--back   { transform: rotateY(180deg) translateZ(calc(var(--cube-size) / 2)); }
+    .face--right  { transform: rotateY(90deg)  translateZ(calc(var(--cube-size) / 2)); }
+    .face--left   { transform: rotateY(-90deg) translateZ(calc(var(--cube-size) / 2)); }
+    .face--top    { transform: rotateX(90deg)  translateZ(calc(var(--cube-size) / 2)); }
+    .face--bottom { transform: rotateX(-90deg) translateZ(calc(var(--cube-size) / 2)); }
+
+    /* Keyframes */
+    @keyframes spin {
+      0%   { transform: rotateX(-22deg) rotateY(0turn); }
+      50%  { transform: rotateX(22deg)  rotateY(.5turn); }
+      100% { transform: rotateX(-22deg) rotateY(1turn); }
+    }
+
+    /* Soft moving lights for depth */
+    .light {
+      position: absolute;
+      inset: 0;
+      margin: auto;
+      width: 200px; height: 200px;
+      border-radius: 50%;
+      pointer-events: none;
+      filter: blur(40px);
+      mix-blend-mode: screen;
+      opacity: .55;
+      animation: float 9s ease-in-out infinite;
+    }
+    .light--blue  { background: #4aa3ff55; animation-delay: 0s; }
+    .light--pink  { background: #ff6bdc40; animation-delay: -3s; }
+    .light--mint  { background: #74ffb640; animation-delay: -6s; }
+
+    @keyframes float {
+      0%, 100% { transform: translate(-30%, -20%) translateZ(0); }
+      33%      { transform: translate(25%, -10%) translateZ(0); }
+      66%      { transform: translate(-5%, 25%) translateZ(0); }
+    }
+
+    /* Motion safety */
+    @media (prefers-reduced-motion: reduce) {
+      .cube, .light { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; }
+    }
+
+    /* Tiny hint/instructions */
+    .hint { font-size: .9rem; opacity: .65; }
+    .kbd { padding: .15em .45em; border: 1px solid #ffffff22; border-bottom-width: 2px; border-radius: .4em; background: #ffffff0e; }
+  </style>
+</head>
+<body>
+  <main class="wrapper">
+    <h1 class="title">3D Rotating Cube • Pure HTML + CSS</h1>
+
+    <section class="scene" tabindex="0" aria-label="3D rotating cube scene (pause on hover or focus)">
+      <!-- ambient glow lights for depth -->
+      <div class="light light--blue"></div>
+      <div class="light light--pink"></div>
+      <div class="light light--mint"></div>
+
+      <div class="cube" role="img" aria-label="A translucent 3D cube slowly rotating">
+        <div class="face face--front">FRONT</div>
+        <div class="face face--back">BACK</div>
+        <div class="face face--right">RIGHT</div>
+        <div class="face face--left">LEFT</div>
+        <div class="face face--top">TOP</div>
+        <div class="face face--bottom">BOTTOM</div>
+      </div>
+
+      <div class="floor"></div>
+    </section>
+
+    <p class="hint">Tip: hover or focus the cube to pause. Change <code>--speed</code> or <code>--cube-size</code> in <code>:root</code> to customize.</p>
+    <p class="hint">Works in modern browsers; no JavaScript needed.</p>
+  </main>
+</body>
+</html>
